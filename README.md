@@ -1,5 +1,7 @@
 # DeepSeek-V4.1-Flash on DGX Spark / GB10 and x86: long-context, prefix-identity and RDMA benchmark tools
 
+> **Retired.** This is a part of a build that is no longer run, kept as a record of the method; for two DGX Sparks use [DGX 2X AmPLIfy](https://github.com/ProprietaryLegal/DGX-2X-AmPLIfy-DeepSeek-V4.1-Flash-1214-EXL3-2xDGX-Spark-TP2).
+
 Measure request timing, speculative decoding, concurrent long prompts and direct-link interference in a system with two DGX Spark (GB10) nodes and an x86 offload host with RTX 3090s. Needle and prefix-identity checks help distinguish retrieval failures, cross-request contamination and prefix-cache behavior. These are source tools; no corpus or raw benchmark records ship here.
 
 **Hugging Face:** [Card and files](https://huggingface.co/ProprietaryLegal/dsv41-longctx-bench-tools) · **DGX sPLIce:** [GitHub](https://github.com/ProprietaryLegal/DGX-sPLIce-DeepSeek-V4.1-Flash-2xDGX-Spark-2xRTX3090-drafter-x86-offload) · **Collection:** [All entries](https://huggingface.co/collections/ProprietaryLegal/deepseek-v41-flash-on-2x-dgx-spark-x86-offload-6adab604a517b426ded3916e)
