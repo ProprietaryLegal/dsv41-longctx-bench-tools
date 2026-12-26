@@ -12,11 +12,8 @@ Measure request timing, speculative decoding, concurrent long prompts and direct
 
 <!-- pli:blurb:end -->
 
-<!-- pli:update:2026-10-27:start -->
-
-**Update 2026-10-27:** the full DSV41 source is now public — [dsv41-offload](https://github.com/ProprietaryLegal/dsv41-offload) (every component; `production`, `main` and per-experiment `lane/*` branches), with focused repos for the [measurement harness](https://github.com/ProprietaryLegal/dsv41-window-harness) and [sampled drafting](https://github.com/ProprietaryLegal/dsv41-sampled-drafting). Status and lessons: [2026-10-27 post](https://github.com/ProprietaryLegal/pli-labs/blob/main/research/dgx-spark-offload/2026-10-27-status-and-code.md).
-
-<!-- pli:update:2026-10-27:end -->
+The [October 27 source archive](https://github.com/ProprietaryLegal/dsv41-offload) includes the production snapshot and experiment branches.
+See the [measurement harness](https://github.com/ProprietaryLegal/dsv41-window-harness), [sampled drafting](https://github.com/ProprietaryLegal/dsv41-sampled-drafting) and [October 27 project report](https://github.com/ProprietaryLegal/pli-labs/blob/main/research/dgx-spark-offload/2026-10-27-status-and-code.md).
 
 <!-- pli:update:2026-10-28:start -->
 
@@ -27,7 +24,7 @@ Measure request timing, speculative decoding, concurrent long prompts and direct
 
 ## Status
 
-2026-10-23 — research-only tools in use: request timing and link-load tools produced the published comparisons; the needle and prefix-identity tools are available for qualification, with no unfinished packing or extended-context result claimed here.
+The October 23, 2026 timing and link-load results came from these tools. The needle and prefix checks test retrieval and cache behavior separately.
 
 Some shell drivers and link/observation helpers retain deployment-specific paths and topology. Direct Python benchmark, needle and prefix commands below use the published layout. Configure the topology-dependent helpers before use.
 
@@ -62,7 +59,7 @@ Do not treat an advertised maximum, dry-run build, successful fixture test or ne
 
 ## Measured effect
 
-These are our earlier measured outcomes, retained from the live card with explicit scope. The main serving comparisons used the public [EXL3 2.75 bpw target](https://huggingface.co/ProprietaryLegal/DeepSeek-V4.1-Flash-1017-EXL3-2.75bpw-LegalWeighted-DGX-Spark), two GB10 nodes in TP2, remote Engram and a synchronous one-card RTX 3090 drafter unless the worker comparison says otherwise. Thinking high, temperature 1 and top_p 1 were matched. No new model or link measurements were taken for this documentation update. Dates below are UTC. The current production stack uses async rounds through a process proxy with the one-card worker; these historical tests used synchronous rounds.
+The main serving comparisons used the public [EXL3 2.75 bpw target](https://huggingface.co/ProprietaryLegal/DeepSeek-V4.1-Flash-1017-EXL3-2.75bpw-LegalWeighted-DGX-Spark), two GB10 nodes in TP2, remote Engram and a synchronous one-card RTX 3090 drafter unless the worker comparison says otherwise. Thinking high, temperature 1 and top_p 1 were matched. No new model or link measurements were taken for this documentation update. Dates below are UTC. These runs preceded the switch to asynchronous drafting.
 
 All rows ran on 2026-10-23 on the hardware and model above at concurrency 1. Each loaded-link row is one request compared with unloaded repeats; requested and achieved load rates are per link, with both links loaded toward the Sparks. The drill is one request. The worker comparison has 3 repeats per worker and workload group.
 
@@ -84,7 +81,7 @@ Not applicable. The tables above are our measurements. No upstream KV-packing ca
 
 Run commands from the standalone repository root. Save generated results outside the source tree. Configure telemetry selectors and host aliases before a live benchmark; `--dry-run` still reads telemetry over SSH.
 
-The main request benchmark takes URL, corpus, contexts, workload, concurrency, repetitions, cache mode and sampling flags. It writes request/run JSONL plus settings and raw telemetry:
+The main benchmark records timing, settings and telemetry. For the comparison command, repeat the baseline run on the candidate with `--label candidate` and `--out /data/results/candidate.jsonl` first.
 
 ```bash
 python code/bench/bench2.py --url http://SPARK:8000 --dry-run \
@@ -155,7 +152,7 @@ Choose `--block` for the actual engine cache layout; the example is the baseline
 
 Prefix output rows contain `PASS`, `FLAG` or `FAIL`, observed/expected cache counts, divergence/floor diagnostics and metrics deltas. **Exit 1 means a FAIL, usually wrong cache accounting. FLAG does not make the process fail:** it means output drift exceeds the measured cold-control floor and needs comparison with the same baseline row. Exit 0 can therefore include FLAG. Parser errors exit 2; runtime errors are nonzero. Dry run performs local self-checks and estimated corpus construction, with no server calls and no result JSONL.
 
-Configure the link map, direct addresses, ready-marker check and metrics URL in the link helpers first. These settings are currently deployment-specific. Then the published-layout entry points are:
+Configure the link map, direct addresses, ready-marker check and metrics URL in the link helpers first. These settings depend on your hardware. Then the published-layout entry points are:
 
 ```bash
 python code/bench/s1_links.py --link both --simultaneous \
@@ -172,7 +169,7 @@ The load command requires verified idle startup; the explicit overlap option per
 | `code/bench/s1_links.py` | Link, RDMA/TCP/iperf mode, simultaneous/resume and output directory → append-only result files | Nonzero on failed matrix case, unavailable idle proof, topology/ready-marker errors; 2 for CLI errors |
 | `code/bench/s1_tcp.py` | Positional role, bind IP, peer IP, port, payload bytes, count, mode, optional start timestamp → JSON TCP latency/rate | 0 on complete exchange; 1 on socket/payload/handshake failure; 2 on CLI errors. Usually invoked by the link controller |
 | `code/bench/s1_inventory.py` | Configured SSH hosts, no CLI parameters → per-host inventory JSONL and stdout statuses | Top-level 0 does not imply each remote command succeeded: inspect saved `returncode`; exceptions are nonzero. Configure output directory before invocation |
-| `code/bench/s1_report.py` | Fixed result-directory constant, no CLI parameters → link tables and retained failures | 0 can include pending/failed cases; 1 on parsing/I/O errors. Configure its input directory to match your result location |
+| `code/bench/s1_report.py` | Fixed result-directory constant, no CLI parameters → link tables and retained failures | 0 can include unfinished or failed cases; 1 on parsing/I/O errors. Configure its input directory to match your result location |
 | `code/bench/s1_finish.py` | Original topology, progress path and resumable stage list → checkpoints and matrix outputs | Deployment-specific legacy resume driver; waits for readiness, stops on real test errors. Reconfigure all paths before use; it is not a generic benchmark command |
 | `code/roundtrip/ofl_loopback.cpp` | `PORT ITERS PERIOD_US SPIN_US CLIENT_CPU SERVER_CPU` → CPU NIC-loopback JSONL | 0 when all marker/generation/length checks pass; 1 on argument, connection or correctness failure. Requires external ofl header/library and configured bind address |
 | `code/roundtrip/run_x86host.sh` | Configured working directory/NIC loopback binary → burst/paced/poll/event JSONL, stderr and completion marker | Stops on error; configure its fixed directory/address first |
