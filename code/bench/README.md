@@ -1,23 +1,25 @@
 # Extended benchmark harness (S3)
 
-`bench2.py` is a copy and extension of the deployment's `bench.py`; the original is unchanged. Legal workload strings, fictional-record builder, and public CourtListener/RECAP builder are preserved. No new runtime dependencies: Python standard library only. Run from any directory.
+`bench2.py` is a copy and extension of the deployment's `bench.py`; the original is unchanged. Legal workload strings, fictional-record builder, and public CourtListener/RECAP builder are preserved. The driver uses the Python standard library. Run from the repository root.
+
+For generation, set `DSV41_BENCH_SPEC_FILE` to your own workload JSON as described in [bench2.py](bench2.py). Supply CourtListener opinions and RECAP filings in the two JSONL files below. Each row needs a `text` field. The connectivity check reads the model list, metrics and SSH telemetry.
 
 Only the coordinator runs generation benchmarks. This lane sent **zero** generation requests. Connectivity-only validation (no `/tokenize` or completions):
 
 ```bash
 # (site-specific paths file removed for publication)
-python3 offload/bench/bench2.py --dry-run --out offload/bench/logs/connectivity.jsonl
+python3 code/bench/bench2.py --dry-run --out /data/results/connectivity.jsonl
 ```
 
-The real corpus files are ignored by git and absent from the lane worktree. Point `--data-dir` to an existing directory containing `opinions_cl.jsonl` and `filings_recap.jsonl`. Do not substitute synthetic filler in an A/B comparison. Missing/insufficient real corpus fails explicitly.
+The corpus files are separate. Point `--data-dir` to an existing directory containing `opinions_cl.jsonl` and `filings_recap.jsonl`. Do not substitute synthetic filler in an A/B comparison. Missing/insufficient real corpus fails explicitly.
 
 Coordinator examples, after reserving an idle window and arranging HOLD with other workloads:
 
 ```bash
 # (site-specific paths file removed for publication)
-python3 offload/bench/bench2.py --label A --ctx 0 32000 150000 --workload legal synth --data-dir /path/to/existing/data --concurrency 1 2 3 --mixed --mixed-short-ctx 8000 --max-tokens 1500 --reps 3 --thinking --reasoning-effort high --priority 10 --cache-mode cold --out offload/results/A-cold.jsonl
-python3 offload/bench/bench2.py --label A --ctx 32000 --workload synth --data-dir /path/to/existing/data --concurrency 1 2 3 --max-tokens 1500 --reps 4 --cache-mode warm --out offload/results/A-warm.jsonl
-python3 offload/bench/report.py offload/results/A-cold.jsonl offload/results/A-warm.jsonl --out offload/results/comparison.md
+python3 code/bench/bench2.py --label A --ctx 0 32000 150000 --workload legal synth --data-dir /path/to/existing/data --concurrency 1 2 3 --mixed --mixed-short-ctx 8000 --max-tokens 1500 --reps 3 --thinking --reasoning-effort high --priority 10 --cache-mode cold --out /data/results/A-cold.jsonl
+python3 code/bench/bench2.py --label A --ctx 32000 --workload synth --data-dir /path/to/existing/data --concurrency 1 2 3 --max-tokens 1500 --reps 4 --cache-mode warm --out /data/results/A-warm.jsonl
+python3 code/bench/report.py /data/results/A-cold.jsonl /data/results/A-warm.jsonl --out /data/results/comparison.md
 ```
 
 Match all flags and corpus across variants. Repeat warm groups at least twice: rep zero primes a fresh salt and is labelled `cold`; later reps reuse exactly the prompt/salt and are labelled `warm_repeat`. Cold reps reuse the same workload text but get fresh salts. Prompt SHA256 is retained per request; prompt tokens come from `/tokenize` with the same messages/template kwargs used by generation. `target_ctx=0` means instruction only. Nonzero context budgets cover the entire occupied chat prompt, including template/instruction. A character-boundary trim can finish a few tokens below target (at most 16); actual occupied and server usage counts are retained. Output reservation is enforced against the smaller of `--max-model-len` and the advertised live model limit.
@@ -44,11 +46,13 @@ X86host GPU queries resolve only UUID prefixes `DRAFTER0` and `DRAFTER1`. `--pro
 
 ## Local checks
 
+Set `DSV41_BENCH_SPEC_FILE` first. See the [test results](../../README.md#tests) for the two cases that still reference the old workload constant.
+
 ```bash
 # (site-specific paths file removed for publication)
-python3 -m unittest discover -s offload/bench -p 'test_*.py'
-python3 -m mypy --strict offload/bench/
-python3 -m ruff check offload/bench/
+python3 -m unittest discover -s code/bench -p 'test_*.py'
+python3 -m mypy --strict code/bench/
+python3 -m ruff check code/bench/
 ```
 
 Tests mock transport and telemetry. They check simultaneous reasoning/content parsing, usage versus retokenization, truncated streams, speculation deltas/reset/positions, idle refusal, full-prompt sizing, request settings, actual concurrency/mixed overlap in fixture threads, JSONL/report accounting, duplicate refusal and zero-generation dry-run behavior. They are not model-performance or legal-quality benchmarks.

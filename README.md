@@ -1,10 +1,12 @@
 # DeepSeek-V4.1-Flash on DGX Spark / GB10 and x86: long-context, prefix-identity and RDMA benchmark tools
 
-> **Retired.** This is a part of a build that is no longer run, kept as a record of the method; for two DGX Sparks use [DGX 2X AmPLIfy](https://github.com/ProprietaryLegal/DGX-2X-AmPLIfy-DeepSeek-V4.1-Flash-1214-EXL3-2xDGX-Spark-TP2).
+> **Retired.** PLI Labs retired DGX sPLIce for DeepSeek-V4.1-Flash-1017 on November 5, 2026. For DeepSeek-V4.1-Flash-1214 on two DGX Sparks, see [DGX Megaspeed Honeypot](https://github.com/ProprietaryLegal/DGX-MegaSpeed-Honeypot-DeepSeek-V4.1-Flash-1214-EXL3-2xDGX-Spark-TP2) ([weights](https://huggingface.co/ProprietaryLegal/DGX-MegaSpeed-Honeypot-DeepSeek-V4.1-Flash-1214-EXL3-2xDGX-Spark-TP2)).
 
 Measure request timing, speculative decoding, concurrent long prompts and direct-link interference in a system with two DGX Spark (GB10) nodes and an x86 offload host with RTX 3090s. Needle and prefix-identity checks help distinguish retrieval failures, cross-request contamination and prefix-cache behavior. These are source tools; no corpus or raw benchmark records ship here.
 
-**Hugging Face:** [Card and files](https://huggingface.co/ProprietaryLegal/dsv41-longctx-bench-tools) · **DGX sPLIce:** [GitHub](https://github.com/ProprietaryLegal/DGX-sPLIce-DeepSeek-V4.1-Flash-2xDGX-Spark-2xRTX3090-drafter-x86-offload) · **Collection:** [All entries](https://huggingface.co/collections/ProprietaryLegal/deepseek-v41-flash-on-2x-dgx-spark-x86-offload-6adab604a517b426ded3916e)
+**Hugging Face:** [Card and files](https://huggingface.co/ProprietaryLegal/dsv41-longctx-bench-tools) · **DGX sPLIce:** [GitHub](https://github.com/ProprietaryLegal/DGX-sPLIce-DeepSeek-V4.1-Flash-2xDGX-Spark-2xRTX3090-drafter-x86-offload) · **Collection:** [All entries](https://huggingface.co/collections/ProprietaryLegal/deepseek-v41-flash-on-two-dgx-sparks)
+
+The report tools can read saved results on their own. Live tests need a server, the workload file and the public corpus described below.
 
 <!-- pli:blurb:start -->
 
@@ -79,7 +81,7 @@ Not applicable. The tables above are our measurements. No upstream KV-packing ca
 
 ## Deploy
 
-Run commands from the standalone repository root. Save generated results outside the source tree. Configure telemetry selectors and host aliases before a live benchmark; `--dry-run` still reads telemetry over SSH.
+Run commands from the standalone repository root. Save generated results outside the source tree. For generation, set `DSV41_BENCH_SPEC_FILE` to your workload JSON before running either benchmark driver. Configure telemetry selectors and host aliases before a live benchmark; `--dry-run` still reads telemetry over SSH.
 
 The main benchmark records timing, settings and telemetry. For the comparison command, repeat the baseline run on the candidate with `--label candidate` and `--out /data/results/candidate.jsonl` first.
 
@@ -187,7 +189,7 @@ g++ -std=c++17 -O3 -Wall -Wextra -Werror -pthread \
 bash code/roundtrip/observe_x86host.sh /data/results/passive 45
 ```
 
-NIC loopback traverses no cable and opens no model/GPU context. Passive sampling sends no inference request or affinity change. The observation helper's worker regex is deployment-specific and must be corrected before expecting it to find your process. The loopback wrapper can be invoked as `bash code/roundtrip/run_x86host.sh` after configuring its fixed workspace.
+NIC loopback traverses no cable and opens no model/GPU context. Passive sampling sends no inference request or affinity change. The observation helper's worker regex is deployment-specific and must be corrected before expecting it to find your process. The loopback wrapper can be invoked as `bash code/roundtrip/run_x86host.sh` after configuring its fixed workspace. For its external header and library see [ofl](https://github.com/ProprietaryLegal/ofl-rdma-transport).
 
 ## Rollback
 
@@ -221,14 +223,14 @@ Stop your benchmark client and its owned traffic generators. The link controller
 
 ## Tests
 
-From the standalone root:
+From the standalone root, with `DSV41_BENCH_SPEC_FILE` set to your workload JSON:
 
 ```bash
 PYTHONDONTWRITEBYTECODE=1 python -m unittest discover \
   -s code/bench -p 'test_*.py' -v
 ```
 
-The earlier standalone publication recorded 20 passed. The independent documentation check reran the same published suite: **20 passed**. Tests mock model requests, telemetry and link traffic; no inference, SSH, NIC load or GPU work was performed. They cover stream/accounting errors, settings, actual fixture concurrency, duplicate records, idle refusal and owned-peer cleanup. The needle and prefix dry-run commands above additionally require your corpus; they are not included in that unit-test count.
+The earlier standalone publication and the independent documentation check each recorded **20 passed**. In the December 29 check of this copy, **18 passed and 2 errored**. Both `test_bench2.py` cases still read `WORKLOADS`, which the drivers replaced with `spec()["workloads"]`. They error even with the workload file supplied. The [October source archive](https://github.com/ProprietaryLegal/dsv41-offload/blob/main/offload/bench/test_bench2.py) shows the revised tests. Tests mock model requests, telemetry and link traffic; no inference, SSH, NIC load or GPU work was performed. They cover stream/accounting errors, settings, actual fixture concurrency, duplicate records, idle refusal and owned-peer cleanup. The needle and prefix dry-run commands above additionally require your corpus; they are not included in that unit-test count.
 
 ## Credits and licences
 
@@ -248,9 +250,9 @@ PLI Labs tools are Apache-2.0. There are no vendored third-party files, model we
 | DGX sPLIce (full stack) | [Source](https://github.com/ProprietaryLegal/DGX-sPLIce-DeepSeek-V4.1-Flash-2xDGX-Spark-2xRTX3090-drafter-x86-offload) | [Card](https://huggingface.co/ProprietaryLegal/DeepSeek-V4.1-Flash-2xDGX-Spark-x86-offload) |
 | Offload findings | [Source](https://github.com/ProprietaryLegal/dsv41-spark-offload-findings) | [Card](https://huggingface.co/ProprietaryLegal/dsv41-spark-offload-findings) |
 
-Upstream forks: [HeNryous lineage](https://github.com/ProprietaryLegal/deepseek-v41-1017-dgx-spark) · [sudoingX lineage](https://github.com/ProprietaryLegal/dgx-spark-deepseek-v41).
+Upstream forks: [HeNryous lineage](https://github.com/ProprietaryLegal/deepseek-v41-1017-dgx-spark/tree/pli/dgx-spark-offload) · [sudoingX lineage](https://github.com/ProprietaryLegal/dgx-spark-deepseek-v41).
 
-[Collection](https://huggingface.co/collections/ProprietaryLegal/deepseek-v41-flash-on-2x-dgx-spark-x86-offload-6adab604a517b426ded3916e) · [Hub](https://github.com/ProprietaryLegal/pli-labs/tree/main/research/dgx-spark-offload).
+[Collection](https://huggingface.co/collections/ProprietaryLegal/deepseek-v41-flash-on-two-dgx-sparks) · [Hub](https://github.com/ProprietaryLegal/pli-labs/tree/main/research/dgx-spark-offload).
 
 <!-- pli:footer:start -->
 
